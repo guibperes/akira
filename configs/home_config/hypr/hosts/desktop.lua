@@ -7,7 +7,8 @@ end)
 
 hl.device({
 	name = "logitech-g-pro--1",
-	sensitivity = 0.5,
+	sensitivity = 0,
+	accel_profile = "flat",
 })
 
 hl.device({
