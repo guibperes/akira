@@ -3,6 +3,9 @@ hl.monitor({
 	mode = "1920x1080@240",
 	position = "1920x0",
 	scale = 1,
+	bitdepth = 10,
+	supports_hdr = 0,
+	vrr = 3,
 })
 
 hl.monitor({
