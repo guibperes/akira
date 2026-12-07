@@ -56,6 +56,8 @@ sudo pacman -S --noconfirm \
   playerctl \
   brightnessctl \
   power-profiles-daemon \
+  fcitx5 \
+  fcitx5-configtool \
   bluetui \
   btop \
   rocm-smi-lib \
