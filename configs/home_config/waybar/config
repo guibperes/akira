@@ -19,6 +19,7 @@
     "cpu",
     "memory",
     "temperature",
+    "custom/keyboard",
     "bluetooth",
     "network",
     "custom/notifications",
@@ -157,7 +158,18 @@
   },
   "tray": {
     "icon-size": 14,
-    "spacing": 16
+    "spacing": 16,
+    "ignore-list": [
+      "Fcitx"
+    ]
+  },
+  "custom/keyboard": {
+    "format": "{}",
+    "return-type": "json",
+    "exec": "akira-keyboard get",
+    "interval": 1,
+    "on-click": "akira-keyboard cycle",
+    "on-click-right": "akira-keyboard configure"
   },
   "gamemode": {
     "format": "{glyph} {count}"

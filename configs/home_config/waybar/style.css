@@ -9,7 +9,9 @@
 @import url("../../.akira/theme/colors.css");
 
 * {
-  font-family: JetBrainsMono Nerd Font, monospace;
+  font-family:
+    JetBrainsMono Nerd Font,
+    monospace;
   color: @foreground;
   font-size: 14px;
   font-weight: bold;
@@ -60,6 +62,7 @@ window#waybar {
 #privacy,
 #clock,
 #custom-mpris,
+#custom-keyboard,
 #custom-notifications {
   padding: 0 12px;
   margin: 5px;
@@ -75,6 +78,7 @@ window#waybar {
 #temperature:hover,
 #gamemode:hover,
 #custom-mpris:hover,
+#custom-keyboard:hover,
 #custom-notifications:hover {
   background: @hover;
   border-radius: 0px;
@@ -107,7 +111,8 @@ window#waybar {
 
 #network.disconnected,
 #pulseaudio.muted,
-#bluetooth.off {
+#bluetooth.off,
+#custom-keyboard.off {
   color: @comment;
 }
 

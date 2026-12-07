@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+#
+# akira-keyboard - report and cycle the active fcitx5 input method.
+#                  Meant to back the waybar custom/keyboard module, which
+#                  replaces the colored fcitx5 tray icon with a glyph styled
+#                  like every other module.
+#
+# Usage:
+#   akira-keyboard OPERATION
+#
+# Operations:
+#   get            print waybar JSON (text, tooltip, class)
+#   get-name       print the raw input method name (e.g. keyboard-us-intl)
+#   cycle          switch to the next input method of the default group
+#   configure      open the fcitx5 configuration tool
+#
+# Options:
+#   -h             this help
+
+set -euo pipefail
+
+ICON="󰌌" # nf-md-keyboard
+
+PROFILE="${XDG_CONFIG_HOME:-$HOME/.config}/fcitx5/profile"
+
+usage() {
+  awk 'NR>1 { if ($0 !~ /^#/) exit; sub(/^# ?/, ""); print }' "$0"
+  exit "${1:-0}"
+}
+
+# Raw engine name, empty when fcitx5 is not running
+current_name() {
+  fcitx5-remote -n 2>/dev/null || true
+}
+
+# keyboard-us -> US, keyboard-us-intl -> US-INTL, keyboard-br-abnt2 -> BR-ABNT2
+short_label() {
+  local name="$1"
+  case "$name" in
+  keyboard-us) printf 'US' ;;
+  keyboard-us-intl) printf 'INTL' ;;
+  *)
+    name="${name#keyboard-}"
+    printf '%s' "${name^^}"
+    ;;
+  esac
+}
+
+# Engines of the first group listed in GroupOrder, one per line, in order.
+# Reads the fcitx5 profile because fcitx5-remote cannot list them.
+group_items() {
+  [ -r "$PROFILE" ] || return 0
+  awk '
+    /^\[/ { sec = $0; next }
+    sec == "[GroupOrder]" && /^0=/ { first = substr($0, 3); next }
+    /^Name=/ {
+      v = substr($0, 6)
+      if (sec ~ /^\[Groups\/[0-9]+\]$/) {
+        split(sec, p, /[^0-9]+/); gname[p[2]] = v
+      } else if (sec ~ /^\[Groups\/[0-9]+\/Items\/[0-9]+\]$/) {
+        split(sec, p, /[^0-9]+/); item[p[2] "," p[3]] = v
+      }
+    }
+    END {
+      for (n in gname) {
+        if (first != "" && gname[n] != first) continue
+        for (m = 0; (n "," m) in item; m++) print item[n "," m]
+        exit
+      }
+    }
+  ' "$PROFILE"
+}
+
+cycle() {
+  local cur next="" first="" found=0 name
+  cur="$(current_name)"
+  [ -n "$cur" ] || exit 1
+
+  while IFS= read -r name; do
+    [ -n "$first" ] || first="$name"
+    if [ "$found" = 1 ]; then
+      next="$name"
+      break
+    fi
+    if [ "$name" = "$cur" ]; then found=1; fi
+  done < <(group_items)
+
+  # Wrap around; a current engine missing from the list also lands on the first
+  next="${next:-$first}"
+
+  if [ -z "$next" ]; then
+    # No readable profile: toggle is the best fcitx5-remote can do on its own
+    fcitx5-remote -t
+  elif [ "$next" != "$cur" ]; then
+    fcitx5-remote -s "$next"
+  fi
+}
+
+case "${1:-}" in
+get)
+  name="$(current_name)"
+  if [ -z "$name" ]; then
+    printf '{"text":"%s --","tooltip":"fcitx5 is not running","class":"off"}\n' "$ICON"
+  else
+    printf '{"text":"%s %s","tooltip":"Input method: %s","class":"on"}\n' \
+      "$ICON" "$(short_label "$name")" "$name"
+  fi
+  ;;
+get-name) current_name ;;
+cycle) cycle ;;
+configure) exec fcitx5-configtool ;;
+-h | --help) usage 0 ;;
+*)
+  echo "error: unknown operation: ${1:-<none>}" >&2
+  usage 2
+  ;;
+esac
